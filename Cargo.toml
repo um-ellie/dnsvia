@@ -1,0 +1,21 @@
+[package]
+name = "dnsvia"
+version = "1.0.5"
+edition = "2021"
+rust-version = "1.74"
+description = "Switch a Debian machine's DNS to saved profiles, through the system's own DNS manager (openresolv, systemd-resolved, or NetworkManager)"
+license = "MIT"
+repository = "https://github.com/um-ellie/dnsvia"
+homepage = "https://um-ellie.online/projects/dnsvia/"
+readme = "README.md"
+keywords = ["dns", "linux", "debian", "cli", "networking"]
+categories = ["command-line-utilities"]
+
+# Zero dependencies on purpose: a root-run tool should have the
+# smallest possible supply chain, and std is enough for this job.
+[dependencies]
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1

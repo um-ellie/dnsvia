@@ -1,0 +1,134 @@
+.TH DNSVIA 1
+.SH NAME
+dnsvia \- switch this machine's DNS to your own saved profiles
+.SH SYNOPSIS
+.B dnsvia
+.I command
+.RI [ arguments ]
+.SH DESCRIPTION
+.B dnsvia
+changes DNS through whichever system already owns it on this machine
+(openresolv, systemd-resolved, or NetworkManager), never by editing
+/etc/resolv.conf directly. If the owner is unknown or unsupported, it
+changes nothing and explains what it found.
+.PP
+Changes are runtime-only: they last until
+.BR "dnsvia off" ,
+a link reset or reconnect, or reboot. Every change is verified by
+reading the system state back, and rolled back if verification fails.
+.SH COMMANDS
+.TP
+.B list [--names] [--json]
+Show saved profiles; * marks the active one. With --names, print only
+profile names, one per line (used by shell completions).
+.TP
+.B status [--json]
+Show the backend, scope, servers in effect, and whether dnsvia is
+active.
+.TP
+.B doctor [--json]
+Diagnose what manages DNS here and show the complete on-disk
+footprint. Read-only.
+.TP
+.BI show " name"
+Show one profile.
+.TP
+.BI test " [name | ip...]"
+Ask each candidate server a real DNS question (example.com A over
+UDP/53) and report health and latency. With no argument, tests the
+servers currently in effect. Read-only, no root needed.
+.TP
+.BI "sudo dnsvia add " name " " ip " [ip] [ip]"
+Save or update a profile with 1-3 DNS servers.
+.TP
+.BI "sudo dnsvia remove " name
+Delete a profile. The active profile cannot be removed until
+.BR "dnsvia off" .
+.TP
+.BI "sudo dnsvia on " [name]
+Activate a saved profile, verify, and record runtime state. The name
+may be omitted when only one profile is saved; with several profiles
+and no name, dnsvia lists them and activates nothing.
+.TP
+.BI "sudo dnsvia set " ip " [ip] [ip]"
+Activate servers without saving them as a profile.
+.TP
+.B sudo dnsvia off [--force]
+Remove dnsvia's setting and return to system DNS. Refuses to
+overwrite DNS that changed outside dnsvia unless --force is given.
+.TP
+.B sudo ./dnsvia install
+Install this binary to /usr/local/bin/dnsvia (root-owned, 0755, no
+setuid). No Cargo or Rust toolchain is needed to install.
+.TP
+.B sudo dnsvia uninstall [--purge] [--force]
+Return to system DNS, then remove the binary. Profiles are kept
+unless --purge is given.
+.TP
+.BI completions " bash|zsh|fish"
+Print a shell completion script. Profile names complete dynamically
+from
+.BR "dnsvia list --names" .
+Installing dnsvia does not install completion files; save the script
+once, for example:
+.nf
+mkdir -p ~/.local/share/bash-completion/completions
+dnsvia completions bash > ~/.local/share/bash-completion/completions/dnsvia
+mkdir -p ~/.zfunc
+dnsvia completions zsh > ~/.zfunc/_dnsvia
+mkdir -p ~/.config/fish/completions
+dnsvia completions fish > ~/.config/fish/completions/dnsvia.fish
+.fi
+For zsh, ~/.zfunc must be in fpath before compinit runs.
+.TP
+.B man
+Print this man page in roff format, for example:
+.B dnsvia man | man -l -
+.TP
+.B --version
+Show the version.
+.PP
+.B on ,
+.BR set ,
+.BR off ,
+.B install
+and
+.B uninstall
+accept
+.B --dry-run
+to preview the exact commands without root and without changing
+anything.
+.SH FILES
+.TP
+.B /usr/local/bin/dnsvia
+The binary, root-owned, mode 0755, never setuid.
+.TP
+.B /etc/dnsvia/profiles
+Saved profiles, root-owned, mode 0644 in a 0755 directory.
+Security-critical configuration, so it never lives in a
+user-writable directory. Created by the first add, not by install.
+.TP
+.B /run/dnsvia/state
+Runtime state: active profile, backend, link, applied servers, and
+the pre-dnsvia servers. Root-owned, mode 0644. Cleared on reboot,
+like the DNS change itself.
+.TP
+.B /run/dnsvia.lock
+Inter-process lock directory with a pid file inside. Exists only
+while a mutating command runs; cleared on reboot.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+Disable colour. Colour is used only when output is a terminal;
+piped output is plain text with the same layout.
+.SH EXIT STATUS
+0 on success, 1 on runtime failure, 2 on usage error, 77 when a
+command needs root and was run without it.
+.SH EXAMPLES
+.nf
+sudo dnsvia add home 1.1.1.1 1.0.0.1
+dnsvia test home
+sudo dnsvia on
+dnsvia status
+sudo dnsvia off
+.fi
